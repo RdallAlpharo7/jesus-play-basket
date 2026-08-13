@@ -1,11 +1,29 @@
+export type Position = "PG" | "SG" | "SF" | "PF" | "C";
+
+export type PlayerRole =
+  | "playmaker"
+  | "shooter"
+  | "slasher"
+  | "defender"
+  | "interior"
+  | "rebounder"
+  | "rimProtector";
+
 export interface PlayerProfile {
   name: string;
 
-  height: number;
+  primaryPosition: Position;
+  secondaryPosition?: Position;
 
+  height: number;
   weight: number;
 
-  overall: number;
+  handling: number;
+  shoot2: number;
+  shoot3: number;
+  defense: number;
+  speed: number;
+  playmaker: number;
 
-  positions: string[];
+  roles: PlayerRole[];
 }

@@ -1,16 +1,24 @@
 import type { Team } from "../types/Team";
 
-import { generateTeams } from "./teamGenerator";
+import { classifyPlayers } from "./playerClassifier";
+import { buildInitialTeams } from "./teamBuilder";
+import { balanceTeams } from "./teamBalancer";
 import { evaluateTeams } from "./teamEvaluator";
-import { cannotPlayTogether } from "../data/teamRules.ts";
+
+import { cannotPlayTogether } from "../data/teamRules";
 import { countGiants } from "./giantEvaluator";
 
+import {
+  hasNeverRule,
+  hasAvoidRule,
+} from "./chemistryEvaluator";
 
 // =====================================
-// REGLAS DURAS DE COMPATIBILIDAD
+// REGLAS DURAS
 // =====================================
 
 function hasInvalidTeams(teams: Team[]): boolean {
+
   for (const team of teams) {
 
     for (let i = 0; i < team.players.length; i++) {
@@ -27,16 +35,17 @@ function hasInvalidTeams(teams: Team[]): boolean {
         }
 
       }
+
     }
 
   }
 
   return false;
+
 }
 
-
 // =====================================
-// DISTRIBUCIÓN DE GIGANTES
+// GIGANTES
 // =====================================
 
 function hasTooManyGiants(teams: Team[]): boolean {
@@ -52,17 +61,18 @@ function hasTooManyGiants(teams: Team[]): boolean {
   }
 
   return false;
+
 }
 
-
-
 // =====================================
-// GENERADOR INTELIGENTE
+// SMART GENERATOR V5
 // =====================================
 
 export function generateSmartTeams(
   players: string[]
 ): Team[] {
+
+  const teamCount = Math.floor(players.length / 4);
 
   let bestTeams: Team[] = [];
 
@@ -70,13 +80,36 @@ export function generateSmartTeams(
 
   let attempts = 0;
 
+  for (let i = 0; i < 200; i++) {
 
-  for (let i = 0; i < 500; i++) {
+    //-----------------------------------
+    // 1. Clasificar jugadores
+    //-----------------------------------
 
-    const generated = generateTeams(players);
+    const classified =
+      classifyPlayers(players);
 
+    //-----------------------------------
+    // 2. Construcción inteligente
+    //-----------------------------------
 
-    // Rechaza equipos que rompen reglas
+    let generated =
+      buildInitialTeams(
+        classified,
+        teamCount
+      );
+
+    //-----------------------------------
+    // 3. Balancear
+    //-----------------------------------
+
+    generated =
+      balanceTeams(generated);
+
+    //-----------------------------------
+    // 4. Reglas duras
+    //-----------------------------------
+
     if (
       hasInvalidTeams(generated) ||
       hasTooManyGiants(generated)
@@ -84,36 +117,80 @@ export function generateSmartTeams(
       continue;
     }
 
+    //-----------------------------------
+    // 5. Chemistry Rules
+    //-----------------------------------
+
+    let discard = false;
+
+    let avoidPenalty = 0;
+
+    for (const team of generated) {
+
+      if (hasNeverRule(team)) {
+        discard = true;
+        break;
+      }
+
+      if (hasAvoidRule(team)) {
+        avoidPenalty += 5;
+      }
+
+    }
+
+    if (discard) {
+      continue;
+    }
+
+    //-----------------------------------
+    // 6. Evaluación
+    //-----------------------------------
 
     attempts++;
 
+    const evaluation =
+      evaluateTeams(generated);
 
-    const evaluation = evaluateTeams(generated);
+    evaluation.balance -= avoidPenalty;
 
+    if (
+      evaluation.balance >
+      bestBalance
+    ) {
 
-    if (evaluation.balance > bestBalance) {
+      bestBalance =
+        evaluation.balance;
 
-      bestBalance = evaluation.balance;
-
-      bestTeams = generated;
+      bestTeams =
+        structuredClone(generated);
 
     }
 
   }
 
+  //-----------------------------------
+  // Fallback
+  //-----------------------------------
 
-
-  // Seguridad por si no encuentra combinación válida
   if (bestTeams.length === 0) {
 
     console.log(
-      "⚠️ No encontró combinación perfecta, usando generación normal"
+      "⚠️ No encontró una combinación perfecta."
     );
 
-    return generateTeams(players);
+    const classified =
+      classifyPlayers(players);
+
+    return balanceTeams(
+
+      buildInitialTeams(
+        classified,
+        teamCount
+      )
+
+    );
 
   }
-
 
   console.log(
     "🏀 BEST BALANCE:",
@@ -121,10 +198,10 @@ export function generateSmartTeams(
   );
 
   console.log(
-    "Valid attempts:",
+    "✅ Intentos:",
     attempts
   );
 
-
   return bestTeams;
+
 }

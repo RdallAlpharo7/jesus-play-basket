@@ -13,102 +13,248 @@ import {
 } from "./services/gameManager";
 
 function App() {
-  // Base permanente de jugadores
+
+  // =====================================
+  // BASE PERMANENTE DE JUGADORES
+  // =====================================
+
   const [players, setPlayers] = useState<string[]>(() => {
     const saved = localStorage.getItem("players");
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Jugadores asistentes del día
+  // =====================================
+  // JUGADORES ASISTENTES DEL DÍA
+  // =====================================
+
   const [todayPlayers, setTodayPlayers] = useState<string[]>([]);
 
-  // Equipos
+  // =====================================
+  // EQUIPOS
+  // =====================================
+
   const [teams, setTeams] = useState<Team[]>([]);
 
-  // Último resultado
+  // =====================================
+  // JUGADORES EN ESPERA
+  // =====================================
+
+  const [waitingPlayers, setWaitingPlayers] = useState<string[]>([]);
+
+  // =====================================
+  // ÚLTIMO RESULTADO
+  // =====================================
+
   const [winnerTeam, setWinnerTeam] = useState<Team | null>(null);
+
   const [loserTeams, setLoserTeams] = useState<Team[]>([]);
 
-  // Campo agregar jugador
+  // =====================================
+  // CAMPO AGREGAR JUGADOR
+  // =====================================
+
   const [name, setName] = useState("");
 
-  // Texto WhatsApp
+  // =====================================
+  // TEXTO WHATSAPP
+  // =====================================
+
   const [whatsAppText, setWhatsAppText] = useState("");
 
-  // Guardar jugadores
+  // =====================================
+  // GUARDAR JUGADORES
+  // =====================================
+
   useEffect(() => {
-    localStorage.setItem("players", JSON.stringify(players));
+    localStorage.setItem(
+      "players",
+      JSON.stringify(players)
+    );
   }, [players]);
 
-  // Agregar jugador
+  // =====================================
+  // AGREGAR JUGADOR
+  // =====================================
+
   function addPlayer() {
+
     if (!name.trim()) return;
 
     if (!players.includes(name.trim())) {
-      setPlayers([...players, name.trim()]);
+      setPlayers([
+        ...players,
+        name.trim()
+      ]);
     }
 
     setName("");
   }
 
-  // Importar lista
+  // =====================================
+  // IMPORTAR LISTA WHATSAPP
+  // =====================================
+
   function importWhatsAppList() {
+
     if (!whatsAppText.trim()) {
-      alert("Primero pega una lista.");
+
+      alert(
+        "Primero pega una lista."
+      );
+
       return;
     }
 
-    const importedPlayers = whatsAppText
-      .split("\n")
-      .map((line) =>
-        line
-          .replace(/^\d+\s*-\s*/, "")
-          .replace(/[✅💵💸💷💲]/g, "")
-          .trim()
-      )
-      .filter((player) => player.length > 0);
+    const importedPlayers =
+      whatsAppText
+        .split("\n")
+        .map((line) =>
+          line
+            .replace(
+              /^\d+\s*-\s*/,
+              ""
+            )
+            .replace(
+              /[✅💵💸💷💲]/g,
+              ""
+            )
+            .trim()
+        )
+        .filter(
+          (player) =>
+            player.length > 0
+        );
 
-    const updatedPlayers = [...players];
+    const updatedPlayers = [
+      ...players
+    ];
 
-    importedPlayers.forEach((player) => {
-      if (!updatedPlayers.includes(player)) {
-        updatedPlayers.push(player);
+    importedPlayers.forEach(
+      (player) => {
+
+        if (
+          !updatedPlayers.includes(
+            player
+          )
+        ) {
+
+          updatedPlayers.push(
+            player
+          );
+
+        }
+
       }
-    });
+    );
 
     setPlayers(updatedPlayers);
-    setTodayPlayers(importedPlayers);
 
-    alert(`${importedPlayers.length} jugadores importados correctamente.`);
+    setTodayPlayers(
+      importedPlayers
+    );
+
+    // Limpiamos cualquier espera anterior
+    setWaitingPlayers([]);
+
+    // Limpiamos equipos anteriores
+    setTeams([]);
+
+    setWinnerTeam(null);
+
+    setLoserTeams([]);
+
+    alert(
+      `${importedPlayers.length} jugadores importados correctamente.`
+    );
   }
 
-  // Generar equipos
+  // =====================================
+  // GENERAR EQUIPOS
+  // =====================================
+
   function handleGenerateTeams() {
+
     if (todayPlayers.length < 4) {
-      alert("Se necesitan al menos 4 jugadores.");
+
+      alert(
+        "Se necesitan al menos 4 jugadores."
+      );
+
       return;
     }
 
-  const generated = generateSmartTeams(todayPlayers);
+    // Generar equipos
+    const generated =
+      generateSmartTeams(
+        todayPlayers
+      );
 
-setTeams(generated);
-
+    // Guardar equipos
     setTeams(generated);
 
+    // =====================================
+    // DETECTAR JUGADORES EN ESPERA
+    // =====================================
+
+    const assignedPlayers =
+      new Set(
+        generated.flatMap(
+          (team) => team.players
+        )
+      );
+
+    const waiting =
+      todayPlayers.filter(
+        (player) =>
+          !assignedPlayers.has(
+            player
+          )
+      );
+
+    setWaitingPlayers(
+      waiting
+    );
+
+    // =====================================
+    // LIMPIAR RESULTADO ANTERIOR
+    // =====================================
+
     setWinnerTeam(null);
+
     setLoserTeams([]);
   }
 
-  // Registrar ganador
-  function handleWinnerSelected(winnerIndex: number) {
-    const winner = getWinnerTeam(teams, winnerIndex);
-    const losers = getLoserTeams(teams, winnerIndex);
+  // =====================================
+  // REGISTRAR GANADOR
+  // =====================================
+
+  function handleWinnerSelected(
+    winnerIndex: number
+  ) {
+
+    const winner =
+      getWinnerTeam(
+        teams,
+        winnerIndex
+      );
+
+    const losers =
+      getLoserTeams(
+        teams,
+        winnerIndex
+      );
 
     setWinnerTeam(winner);
+
     setLoserTeams(losers);
   }
 
+  // =====================================
+  // FRONT
+  // =====================================
+
   return (
+
     <div
       style={{
         padding: 30,
@@ -117,73 +263,250 @@ setTeams(generated);
         margin: "0 auto",
       }}
     >
-      <h1>🏀 Jesus Play Basket</h1>
+
+      <h1>
+        🏀 Jesus Play Basket
+      </h1>
+
+      {/* =====================================
+          IMPORTAR WHATSAPP
+      ===================================== */}
 
       <ImportBox
-        whatsAppText={whatsAppText}
-        setWhatsAppText={setWhatsAppText}
-        importWhatsAppList={importWhatsAppList}
+        whatsAppText={
+          whatsAppText
+        }
+        setWhatsAppText={
+          setWhatsAppText
+        }
+        importWhatsAppList={
+          importWhatsAppList
+        }
       />
 
-      <hr style={{ margin: "30px 0" }} />
+      <hr
+        style={{
+          margin: "30px 0"
+        }}
+      />
 
-      <TodayPlayers players={todayPlayers} />
+      {/* =====================================
+          ASISTENTES
+      ===================================== */}
+
+      <TodayPlayers
+        players={
+          todayPlayers
+        }
+      />
 
       <br />
 
+      {/* =====================================
+          GENERAR EQUIPOS
+      ===================================== */}
+
       <button
-        onClick={handleGenerateTeams}
+        onClick={
+          handleGenerateTeams
+        }
         style={{
-          padding: "15px 30px",
+          padding:
+            "15px 30px",
           fontSize: "18px",
-          cursor: "pointer",
+          cursor:
+            "pointer",
         }}
       >
         🏀 GENERAR EQUIPOS
       </button>
 
+      {/* =====================================
+          JUGADORES EN ESPERA
+      ===================================== */}
+
+      {teams.length > 0 &&
+        waitingPlayers.length > 0 && (
+
+          <div
+            style={{
+              marginTop: "30px",
+              padding: "20px",
+              border:
+                "2px solid #f0ad4e",
+              borderRadius: "10px",
+            }}
+          >
+
+            <h2>
+              ⏳ EN ESPERA (
+              {
+                waitingPlayers.length
+              }
+              )
+            </h2>
+
+            <p>
+              Estos jugadores no
+              fueron asignados a
+              un equipo en esta
+              ronda:
+            </p>
+
+            {waitingPlayers.map(
+              (player) => (
+
+                <div
+                  key={player}
+                  style={{
+                    padding:
+                      "8px 0",
+                    fontSize:
+                      "17px",
+                  }}
+                >
+                  🏀 {player}
+                </div>
+
+              )
+            )}
+
+          </div>
+
+        )}
+
+      {/* =====================================
+          TODOS JUEGAN
+      ===================================== */}
+
+      {teams.length > 0 &&
+        waitingPlayers.length === 0 && (
+
+          <div
+            style={{
+              marginTop: "25px",
+              padding: "15px",
+              border:
+                "1px solid #555",
+              borderRadius: "8px",
+            }}
+          >
+            ✅ Todos los jugadores
+            están asignados a un
+            equipo.
+          </div>
+
+        )}
+
+      {/* =====================================
+          SESSION MANAGER
+      ===================================== */}
+
       <SessionManager
         teams={teams}
-        onWinnerSelected={handleWinnerSelected}
+        onWinnerSelected={
+          handleWinnerSelected
+        }
       />
 
+      {/* =====================================
+          ÚLTIMO RESULTADO
+      ===================================== */}
+
       {winnerTeam && (
+
         <>
-          <hr style={{ margin: "30px 0" }} />
 
-          <h2>🏆 Último Resultado</h2>
+          <hr
+            style={{
+              margin:
+                "30px 0"
+            }}
+          />
 
-          <h3>Equipo Ganador ({winnerTeam.id})</h3>
+          <h2>
+            🏆 Último Resultado
+          </h2>
 
-          {winnerTeam.players.map((player) => (
-            <div key={player}>🏀 {player}</div>
-          ))}
+          <h3>
+            Equipo Ganador (
+            {
+              winnerTeam.id
+            }
+            )
+          </h3>
+
+          {winnerTeam.players.map(
+            (player) => (
+
+              <div
+                key={player}
+              >
+                🏀 {player}
+              </div>
+
+            )
+          )}
 
           <br />
 
-          <h3>Equipos Restantes</h3>
+          <h3>
+            Equipos Restantes
+          </h3>
 
-          {loserTeams.map((team) => (
-            <div
-              key={team.id}
-              style={{
-                border: "1px solid #ccc",
-                borderRadius: "8px",
-                padding: "12px",
-                marginBottom: "15px",
-              }}
-            >
-              <strong>Equipo {team.id}</strong>
+          {loserTeams.map(
+            (team) => (
 
-              {team.players.map((player) => (
-                <div key={player}>• {player}</div>
-              ))}
-            </div>
-          ))}
+              <div
+                key={team.id}
+                style={{
+                  border:
+                    "1px solid #ccc",
+                  borderRadius:
+                    "8px",
+                  padding:
+                    "12px",
+                  marginBottom:
+                    "15px",
+                }}
+              >
+
+                <strong>
+                  Equipo{" "}
+                  {team.id}
+                </strong>
+
+                {team.players.map(
+                  (player) => (
+
+                    <div
+                      key={player}
+                    >
+                      • {player}
+                    </div>
+
+                  )
+                )}
+
+              </div>
+
+            )
+          )}
+
         </>
+
       )}
 
-      <hr style={{ margin: "30px 0" }} />
+      {/* =====================================
+          BASE DE JUGADORES
+      ===================================== */}
+
+      <hr
+        style={{
+          margin:
+            "30px 0"
+        }}
+      />
 
       <PlayerDatabase
         players={players}
@@ -191,7 +514,9 @@ setTeams(generated);
         setName={setName}
         addPlayer={addPlayer}
       />
+
     </div>
+
   );
 }
 

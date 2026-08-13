@@ -1,5 +1,5 @@
 export type Team = {
-  id: string;
+ id: string;
   players: string[];
   wins: number;
   losses: number;

@@ -9,7 +9,7 @@ function getPrimaryPosition(playerName: string): string {
 
   if (!profile) return "UNKNOWN";
 
-  return profile.positions[0];
+  return profile.primaryPosition;
 
 }
 
@@ -21,49 +21,47 @@ export function evaluatePositions(team: Team): number {
 
   let score = 100;
 
-  const bases = positions.filter(
-    p => p === "BASE"
+  const pgs = positions.filter(
+    p => p === "PG"
   ).length;
 
-  const escoltas = positions.filter(
-    p => p === "ESCOLTA"
+  const sgs = positions.filter(
+    p => p === "SG"
   ).length;
 
-  const aleros = positions.filter(
-    p => p === "ALERO"
+  const sfs = positions.filter(
+    p => p === "SF"
   ).length;
 
-  const alaPivots = positions.filter(
-    p => p === "ALA PIVOT"
+  const pfs = positions.filter(
+    p => p === "PF"
   ).length;
 
-  const pivots = positions.filter(
-    p => p === "PIVOT"
+  const centers = positions.filter(
+    p => p === "C"
   ).length;
 
   //---------------------------------------
-  // REGLAS
-  //---------------------------------------
 
-  if (bases === 0)
+  if (pgs === 0)
     score -= 20;
 
-  if (bases >= 2)
+  if (pgs >= 2)
     score -= 5;
 
-  if (pivots >= 2)
+  if (centers >= 2)
     score -= 10;
 
-  if (alaPivots >= 2)
+  if (pfs >= 2)
     score -= 8;
 
-  if (pivots + alaPivots >= 3)
+  if (centers + pfs >= 3)
     score -= 25;
 
-  if (aleros === 0)
+  if (sfs === 0)
     score -= 10;
 
-  if (escoltas === 0)
+  if (sgs === 0)
     score -= 8;
 
   //---------------------------------------
