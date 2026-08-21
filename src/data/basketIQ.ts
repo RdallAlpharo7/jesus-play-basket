@@ -1,5 +1,4 @@
 export interface BasketIQ {
-
   creator: number;
   scorer: number;
   shooter: number;
@@ -11,13 +10,11 @@ export interface BasketIQ {
   hustle: number;
   clutch: number;
   spacing: number;
-
 }
 
 export const basketIQ: Record<string, BasketIQ> = {
 
   ALPHARO: {
-
     creator: 10,
     scorer: 8,
     shooter: 8,
@@ -29,11 +26,9 @@ export const basketIQ: Record<string, BasketIQ> = {
     hustle: 9,
     clutch: 9,
     spacing: 8,
-
   },
 
   PICA: {
-
     creator: 9,
     scorer: 9,
     shooter: 8,
@@ -45,11 +40,9 @@ export const basketIQ: Record<string, BasketIQ> = {
     hustle: 8,
     clutch: 8,
     spacing: 8,
-
   },
 
-  DEREK COOPER: {
-
+  "DEREK COOPER": {
     creator: 8,
     scorer: 8,
     shooter: 10,
@@ -61,11 +54,9 @@ export const basketIQ: Record<string, BasketIQ> = {
     hustle: 8,
     clutch: 9,
     spacing: 10,
-
   },
 
-  CRIZZ COOPER: {
-
+  "CRIZZ COOPER": {
     creator: 7,
     scorer: 7,
     shooter: 8,
@@ -77,11 +68,9 @@ export const basketIQ: Record<string, BasketIQ> = {
     hustle: 8,
     clutch: 7,
     spacing: 8,
-
   },
 
-  DIEGO COOPER: {
-
+  "DIEGO COOPER": {
     creator: 5,
     scorer: 6,
     shooter: 8,
@@ -93,7 +82,6 @@ export const basketIQ: Record<string, BasketIQ> = {
     hustle: 8,
     clutch: 6,
     spacing: 7,
-
-  }
+  },
 
 };
