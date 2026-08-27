@@ -14,7 +14,7 @@ export interface BasketIQ {
 
 export const basketIQ: Record<string, BasketIQ> = {
 
-  ALPHARO: {
+  "ALPHARO": {
     creator: 10,
     scorer: 8,
     shooter: 8,
@@ -28,7 +28,8 @@ export const basketIQ: Record<string, BasketIQ> = {
     spacing: 8,
   },
 
-  PICA: {
+  
+  "PICA": {
     creator: 9,
     scorer: 9,
     shooter: 8,

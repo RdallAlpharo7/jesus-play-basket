@@ -1,7 +1,8 @@
 import type { Team } from "../types/Team";
 import { playerProfiles } from "../data/playerProfiles";
-import { forbiddenPairs } from "../data/teamRules";
+import { teamRules } from "../data/teamRules";
 import { evaluatePositions } from "./positionEvaluator";
+import { calculateOverall } from "./playerEvaluator";
 
 function getProfile(name: string) {
   return playerProfiles.find(
@@ -10,14 +11,23 @@ function getProfile(name: string) {
 }
 
 function getOverall(name: string): number {
-  return getProfile(name)?.overall ?? 2;
+  const profile = getProfile(name);
+
+  if (!profile) {
+    return 2;
+  }
+
+  return calculateOverall(profile);
 }
 
 function calculatePenalty(team: Team): number {
   let penalty = 0;
 
-  // Regla: parejas prohibidas
-  forbiddenPairs.forEach(([player1, player2]) => {
+  // =====================================
+  // REGLAS DE PAREJAS PROHIBIDAS
+  // =====================================
+
+  teamRules.forbiddenGroups.forEach(([player1, player2]) => {
     const hasPlayer1 = team.players.some(
       (p) => p.toUpperCase() === player1.toUpperCase()
     );
@@ -36,17 +46,36 @@ function calculatePenalty(team: Team): number {
 
 export function evaluateTeams(teams: Team[]) {
   const scores = teams.map((team) => {
-    const totalPlayerValue = team.players.reduce((sum, player) => {
-  return sum + getOverall(player);
-}, 0);
+    // =====================================
+    // VALOR DE LOS JUGADORES
+    // =====================================
 
-const positionScore =
-  evaluatePositions(team);
+    const totalPlayerValue = team.players.reduce(
+      (sum, player) => {
+        return sum + getOverall(player);
+      },
+      0
+    );
 
-const total =
-  totalPlayerValue + positionScore;
+    // =====================================
+    // EVALUACIÓN DE POSICIONES
+    // =====================================
 
-    const penalty = calculatePenalty(team);
+    const positionScore = evaluatePositions(team);
+
+    // =====================================
+    // SCORE TOTAL
+    // =====================================
+
+    const total =
+      totalPlayerValue + positionScore;
+
+    // =====================================
+    // PENALIZACIONES
+    // =====================================
+
+    const penalty =
+      calculatePenalty(team);
 
     return {
       id: team.id,
@@ -54,14 +83,27 @@ const total =
     };
   });
 
-  const values = scores.map((s) => s.score);
+  // =====================================
+  // BALANCE
+  // =====================================
 
-  const highest = Math.max(...values);
-  const lowest = Math.min(...values);
+  const values =
+    scores.map((s) => s.score);
 
-  const difference = highest - lowest;
+  const highest =
+    Math.max(...values);
 
-  const balance = Math.max(100 - difference * 10, 0);
+  const lowest =
+    Math.min(...values);
+
+  const difference =
+    highest - lowest;
+
+  const balance =
+    Math.max(
+      100 - difference * 10,
+      0
+    );
 
   return {
     scores,

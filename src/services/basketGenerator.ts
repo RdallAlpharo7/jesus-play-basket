@@ -2,6 +2,7 @@ import type { BasketSession } from "../types/BasketSession.ts";
 import type { Team } from "../types/Team";
 
 import { playerProfiles } from "../data/playerProfiles";
+import { calculateOverall } from "./playerEvaluator";
 
 function getPlayerValue(name: string): number {
   const profile = playerProfiles.find(
@@ -9,11 +10,8 @@ function getPlayerValue(name: string): number {
   );
 
   if (!profile) return 0;
-
   return (
-    profile.overall * 100 +
-    profile.height +
-    profile.weight / 10
+    calculateOverall(profile) * 100 + profile.height + profile.weight / 10
   );
 }
 
