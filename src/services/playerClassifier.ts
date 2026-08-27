@@ -15,6 +15,9 @@ export interface ClassifiedPlayers {
   interiors: PlayerProfile[];
   rebounders: PlayerProfile[];
   rimProtectors: PlayerProfile[];
+
+  // Jugadores que todavía no tienen PlayerProfile
+  unclassified: string[];
 }
 
 export function classifyPlayers(
@@ -35,20 +38,44 @@ export function classifyPlayers(
     interiors: [],
     rebounders: [],
     rimProtectors: [],
+
+    unclassified: [],
   };
 
   playerNames.forEach((name) => {
 
+    const cleanName = name.trim();
+
+    if (!cleanName) {
+      return;
+    }
+
     const profile = playerProfiles.find(
-      (p) => p.name.toUpperCase() === name.toUpperCase()
+      (p) =>
+        p.name.toUpperCase() === cleanName.toUpperCase()
     );
 
-    if (!profile) return;
+    // =====================================
+    // JUGADOR SIN PERFIL
+    // =====================================
 
-    // Posición principal
+    if (!profile) {
+
+      classified.unclassified.push(cleanName);
+
+      return;
+    }
+
+    // =====================================
+    // POSICIÓN PRINCIPAL
+    // =====================================
+
     classified[profile.primaryPosition].push(profile);
 
-    // Roles
+    // =====================================
+    // ROLES
+    // =====================================
+
     profile.roles.forEach((role) => {
 
       switch (role) {
@@ -88,5 +115,4 @@ export function classifyPlayers(
   });
 
   return classified;
-
 }
