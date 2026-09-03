@@ -13,70 +13,130 @@ import {
   hasAvoidRule,
 } from "./chemistryEvaluator";
 
-
 // =====================================
-// TAMAÑO DE EQUIPO
+// CONFIGURACIÓN
 // =====================================
 
 const TEAM_SIZE = 4;
-
+const MAX_ATTEMPTS = 200;
 
 // =====================================
 // MEZCLAR JUGADORES
 // =====================================
 
-function shufflePlayers(players: string[]): string[] {
+function shufflePlayers(
+  players: string[]
+): string[] {
 
   const shuffled = [...players];
 
-  for (let i = shuffled.length - 1; i > 0; i--) {
+  for (
+    let i = shuffled.length - 1;
+    i > 0;
+    i--
+  ) {
 
     const j =
-      Math.floor(Math.random() * (i + 1));
+      Math.floor(
+        Math.random() * (i + 1)
+      );
 
-    const temp = shuffled[i];
+    const temp =
+      shuffled[i];
 
-    shuffled[i] = shuffled[j];
+    shuffled[i] =
+      shuffled[j];
 
-    shuffled[j] = temp;
+    shuffled[j] =
+      temp;
   }
 
   return shuffled;
 }
 
-
 // =====================================
-// SELECCIONAR JUGADORES PARA ESTA JORNADA
+// SELECCIONAR JUGADORES
+// =====================================
+//
+// Los jugadores que estuvieron esperando
+// en la generación anterior tienen PRIORIDAD.
 // =====================================
 
 function selectPlayersForTeams(
   players: string[],
-  teamCount: number
+  teamCount: number,
+  priorityPlayers: string[]
 ): string[] {
 
   const playersNeeded =
     teamCount * TEAM_SIZE;
 
-  // Si caben todos, usamos todos.
-  if (players.length <= playersNeeded) {
+  // =====================================
+  // SI CABEN TODOS
+  // =====================================
+
+  if (
+    players.length <= playersNeeded
+  ) {
 
     return [...players];
 
   }
 
-  // Si sobran jugadores,
-  // seleccionamos una combinación diferente
-  // en cada intento.
-  const shuffled =
-    shufflePlayers(players);
+  // =====================================
+  // LIMPIAR PRIORIDADES
+  // =====================================
 
-  return shuffled.slice(
-    0,
-    playersNeeded
-  );
+  const validPriorityPlayers =
+    priorityPlayers.filter(
+      (player) =>
+        players.includes(player)
+    );
 
+  // =====================================
+  // JUGADORES QUE NO SON PRIORIDAD
+  // =====================================
+
+  const remainingPlayers =
+    players.filter(
+      (player) =>
+        !validPriorityPlayers.includes(
+          player
+        )
+    );
+
+  // =====================================
+  // MEZCLAR LOS RESTANTES
+  // =====================================
+
+  const shuffledRemaining =
+    shufflePlayers(
+      remainingPlayers
+    );
+
+  // =====================================
+  // CUÁNTOS NECESITAMOS ADEMÁS
+  // =====================================
+
+  const remainingNeeded =
+    Math.max(
+      playersNeeded -
+        validPriorityPlayers.length,
+      0
+    );
+
+  // =====================================
+  // SELECCIÓN FINAL
+  // =====================================
+
+  return [
+    ...validPriorityPlayers,
+    ...shuffledRemaining.slice(
+      0,
+      remainingNeeded
+    ),
+  ];
 }
-
 
 // =====================================
 // REGLAS DURAS
@@ -86,7 +146,9 @@ function hasInvalidTeams(
   teams: Team[]
 ): boolean {
 
-  for (const team of teams) {
+  for (
+    const team of teams
+  ) {
 
     for (
       let i = 0;
@@ -110,17 +172,12 @@ function hasInvalidTeams(
           return true;
 
         }
-
       }
-
     }
-
   }
 
   return false;
-
 }
-
 
 // =====================================
 // GIGANTES
@@ -130,26 +187,29 @@ function hasTooManyGiants(
   teams: Team[]
 ): boolean {
 
-  for (const team of teams) {
+  for (
+    const team of teams
+  ) {
 
     const giants =
-      countGiants(team.players);
+      countGiants(
+        team.players
+      );
 
-    if (giants > 1) {
+    if (
+      giants > 1
+    ) {
 
       return true;
 
     }
-
   }
 
   return false;
-
 }
 
-
 // =====================================
-// VALIDAR TAMAÑO DE EQUIPOS
+// VALIDAR TAMAÑO
 // =====================================
 
 function hasInvalidTeamSizes(
@@ -158,39 +218,75 @@ function hasInvalidTeamSizes(
 
   return teams.some(
     (team) =>
-      team.players.length !== TEAM_SIZE
+      team.players.length !==
+      TEAM_SIZE
   );
-
 }
-
 
 // =====================================
 // SMART GENERATOR
 // =====================================
 
 export function generateSmartTeams(
-  players: string[]
+  players: string[],
+  priorityPlayers: string[] = []
 ): Team[] {
 
   const teamCount =
     Math.floor(
-      players.length / TEAM_SIZE
+      players.length /
+      TEAM_SIZE
     );
 
+  // =====================================
+  // MENOS DE 4 JUGADORES
+  // =====================================
 
-  if (teamCount < 1) {
+  if (
+    teamCount < 1
+  ) {
 
     return [];
 
   }
 
+  // =====================================
+  // VARIABLES
+  // =====================================
 
   let bestTeams: Team[] = [];
 
-  let bestBalance = -999999;
+  let bestBalance =
+    -999999;
 
   let attempts = 0;
 
+  // =====================================
+  // DEBUG ROTACIÓN
+  // =====================================
+
+  console.log(
+    "====================================="
+  );
+
+  console.log(
+    "🏀 NUEVA GENERACIÓN"
+  );
+
+  console.log(
+    "👥 Jugadores disponibles:",
+    players.length
+  );
+
+  console.log(
+    "🔄 Jugadores con prioridad:",
+    priorityPlayers
+  );
+
+  console.log(
+    "🏀 Jugadores necesarios:",
+    teamCount * TEAM_SIZE
+  );
 
   // =====================================
   // 200 COMBINACIONES
@@ -198,34 +294,33 @@ export function generateSmartTeams(
 
   for (
     let i = 0;
-    i < 200;
+    i < MAX_ATTEMPTS;
     i++
   ) {
 
-    //-----------------------------------
-    // 1. SELECCIONAR QUIÉNES JUEGAN
-    //-----------------------------------
+    // ===================================
+    // 1. SELECCIONAR JUGADORES
+    // ===================================
 
     const selectedPlayers =
       selectPlayersForTeams(
         players,
-        teamCount
+        teamCount,
+        priorityPlayers
       );
 
-
-    //-----------------------------------
+    // ===================================
     // 2. CLASIFICAR
-    //-----------------------------------
+    // ===================================
 
     const classified =
       classifyPlayers(
         selectedPlayers
       );
 
-
-    //-----------------------------------
+    // ===================================
     // 3. CONSTRUIR EQUIPOS
-    //-----------------------------------
+    // ===================================
 
     let generated =
       buildInitialTeams(
@@ -233,10 +328,9 @@ export function generateSmartTeams(
         teamCount
       );
 
-
-    //-----------------------------------
-    // 4. VALIDAR QUE SE LLENARON
-    //-----------------------------------
+    // ===================================
+    // 4. VALIDAR TAMAÑOS
+    // ===================================
 
     if (
       hasInvalidTeamSizes(
@@ -248,20 +342,18 @@ export function generateSmartTeams(
 
     }
 
-
-    //-----------------------------------
+    // ===================================
     // 5. BALANCEAR
-    //-----------------------------------
+    // ===================================
 
     generated =
       balanceTeams(
         generated
       );
 
-
-    //-----------------------------------
-    // 6. VALIDAR TAMAÑOS DESPUÉS
-    //-----------------------------------
+    // ===================================
+    // 6. VALIDAR TAMAÑOS
+    // ===================================
 
     if (
       hasInvalidTeamSizes(
@@ -273,10 +365,9 @@ export function generateSmartTeams(
 
     }
 
-
-    //-----------------------------------
+    // ===================================
     // 7. REGLAS DURAS
-    //-----------------------------------
+    // ===================================
 
     if (
       hasInvalidTeams(
@@ -291,15 +382,15 @@ export function generateSmartTeams(
 
     }
 
-
-    //-----------------------------------
+    // ===================================
     // 8. CHEMISTRY
-    //-----------------------------------
+    // ===================================
 
-    let discard = false;
+    let discard =
+      false;
 
-    let avoidPenalty = 0;
-
+    let avoidPenalty =
+      0;
 
     for (
       const team of generated
@@ -309,12 +400,12 @@ export function generateSmartTeams(
         hasNeverRule(team)
       ) {
 
-        discard = true;
+        discard =
+          true;
 
         break;
 
       }
-
 
       if (
         hasAvoidRule(team)
@@ -323,37 +414,33 @@ export function generateSmartTeams(
         avoidPenalty += 5;
 
       }
-
     }
 
-
-    if (discard) {
+    if (
+      discard
+    ) {
 
       continue;
 
     }
 
-
-    //-----------------------------------
+    // ===================================
     // 9. EVALUAR
-    //-----------------------------------
+    // ===================================
 
     attempts++;
-
 
     const evaluation =
       evaluateTeams(
         generated
       );
 
-
     evaluation.balance -=
       avoidPenalty;
 
-
-    //-----------------------------------
-    // 10. GUARDAR MEJOR COMBINACIÓN
-    //-----------------------------------
+    // ===================================
+    // 10. GUARDAR MEJOR
+    // ===================================
 
     if (
       evaluation.balance >
@@ -369,9 +456,7 @@ export function generateSmartTeams(
         );
 
     }
-
   }
-
 
   // =====================================
   // FALLBACK
@@ -385,67 +470,74 @@ export function generateSmartTeams(
       "⚠️ No encontró una combinación perfecta."
     );
 
-
     const selectedPlayers =
       selectPlayersForTeams(
         players,
-        teamCount
+        teamCount,
+        priorityPlayers
       );
-
 
     const classified =
       classifyPlayers(
         selectedPlayers
       );
 
-
     return balanceTeams(
-
       buildInitialTeams(
         classified,
         teamCount
       )
-
     );
-
   }
 
+  // =====================================
+  // DEBUG FINAL
+  // =====================================
 
-  // =====================================
-  // DEBUG
-  // =====================================
+  const assignedPlayers =
+    new Set(
+      bestTeams.flatMap(
+        (team) =>
+          team.players
+      )
+    );
+
+  const waitingPlayers =
+    players.filter(
+      (player) =>
+        !assignedPlayers.has(
+          player
+        )
+    );
 
   console.log(
     "🏀 BEST BALANCE:",
     bestBalance
   );
 
-
   console.log(
     "✅ Intentos válidos:",
     attempts
   );
-
 
   console.log(
     "👥 Jugadores disponibles:",
     players.length
   );
 
-
   console.log(
     "🏀 Jugadores utilizados:",
-    teamCount * TEAM_SIZE
+    assignedPlayers.size
   );
-
 
   console.log(
     "🪑 Jugadores en espera:",
-    players.length -
-      teamCount * TEAM_SIZE
+    waitingPlayers
   );
 
+  console.log(
+    "====================================="
+  );
 
   return bestTeams;
-
 }
